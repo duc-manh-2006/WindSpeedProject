@@ -9,10 +9,12 @@
 | `Du_bao_toc_do_gio_trung_binh.ipynb` | Notebook gồm các ô văn bản, mã Python, bảng kết quả và biểu đồ. |
 | `wind_dataset.csv` | Dữ liệu đầu vào. Mỗi dòng biểu diễn một ngày. Notebook cũng đọc tên cũ `wind_dataset(1).csv` nếu thiếu tệp này. |
 | `requirements.txt` | Phiên bản các thư viện để chạy notebook. |
+| `dashboard/index.html` | Trang HTML để xem kết quả thực nghiệm và tra cứu dự báo. |
+| `dashboard/results.json` | Kết quả do notebook xuất. Tệp đi kèm repo để mở trang ngay. |
 
 **VS Code:** Mở thư mục dự án và chạy `python -m pip install -r requirements.txt` trong môi trường Python của bạn. Chọn môi trường đó làm kernel rồi chọn **Run All**. Notebook được kiểm tra trên Python 3.12.
 
-**Colab:** Mở notebook, tải CSV lên mục **Files** và chọn **Runtime → Run all**. Khi đã chạy xong, có thể đổi `demo_date` trong ô cuối và chạy riêng ô này.
+**Colab:** Mở notebook, tải CSV lên mục **Files** và chọn **Runtime → Run all**. Khi đã chạy xong, có thể đổi `demo_date` trong ô **Demo một ngày lịch sử** và chạy riêng ô đó.
 
 [Nguồn Wind Speed Prediction Dataset trên Kaggle](https://www.kaggle.com/datasets/fedesoriano/wind-speed-prediction-dataset)
 
@@ -102,4 +104,20 @@ Trong lần chạy đi kèm notebook, Random Forest dùng bộ mở rộng và `
 
 Kết quả của bản này là phân tích tiếp nối trên giai đoạn test đã được báo cáo trước đó. Nguồn Kaggle mô tả số đo ngày của một trạm trong giai đoạn 1961–1978, song chưa nêu tên trạm hoặc giờ công bố các số đo ngày. Khi dùng cho dự báo thực tế, cần kiểm tra đầu vào có sẵn đúng giờ phát hành dự báo và đánh giá trên dữ liệu phù hợp.
 
-Ô demo cuối hiển thị gió ngày trước, dự báo của cấu hình đã chọn, gió thực tế và độ lệch tuyệt đối của một ngày. Đọc bảng MAE/RMSE để nhận xét trên toàn bộ tập test.
+Ô **Demo một ngày lịch sử** hiển thị gió ngày trước, dự báo của cấu hình đã chọn, gió thực tế và độ lệch tuyệt đối của một ngày. Đọc bảng MAE/RMSE để nhận xét trên toàn bộ tập test.
+
+## 7. Mở trang HTML
+
+Tại thư mục gốc của repo, chạy lệnh sau trong PowerShell hoặc terminal.
+
+```sh
+python -m http.server 8765 --bind 127.0.0.1 --directory dashboard
+```
+
+Mở [http://127.0.0.1:8765/](http://127.0.0.1:8765/). Trong VS Code, bạn cũng có thể mở `dashboard/index.html` bằng **Open with Live Server**. Trang đọc tệp JSON đi kèm và chạy trong trình duyệt, kể cả khi máy ngoại tuyến.
+
+- Chọn **60 ngày đầu**, **60 ngày cuối**, **Toàn kỳ** hoặc nhập khoảng ngày riêng để xem biểu đồ. Bấm một điểm trên biểu đồ để cập nhật phần tra cứu.
+- Đổi nhóm ngày gió mạnh để so sánh MAE và xem mô hình dự báo cao hay thấp hơn quan trắc.
+- Mở bảng kiểm định để xem MAE từng fold và cấu hình được chọn. Tra cứu một ngày test bằng ô chọn ngày.
+
+Khi cập nhật dữ liệu hoặc mô hình, chạy **Run All** từ thư mục repo. Ô **Xuất dữ liệu cho trang HTML** sẽ ghi lại `dashboard/results.json`. Tải lại trang để xem kết quả mới. Các giá trị hiển thị là dự báo trên tập kiểm tra lịch sử.

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122538">
+  <meta name="description" content="Khám phá kết quả dự báo tốc độ gió trước một ngày trên tập kiểm tra lịch sử.">
+  <title>Dự báo tốc độ gió | Kết quả thực nghiệm</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="dashboard.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#overview">Chuyển đến nội dung</a>
+  <aside class="sidebar">
+    <a class="brand" href="#overview">
+      <span class="wind-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>WindSpeedProject<span class="brand-subtitle">Đồ án Học máy</span></span>
+    </a>
+    <nav aria-label="Các mục kết quả">
+      <a href="#overview">Tổng quan</a>
+      <a href="#timeline">Dự báo theo ngày</a>
+      <a href="#strong-wind">Ngày gió mạnh</a>
+      <a href="#experiment">Kiểm định mô hình</a>
+      <a href="#demo">Tra cứu dự báo</a>
+    </nav>
+    <a class="source-link" href="https://github.com/duc-manh-2006/WindSpeedProject">Mã nguồn trên GitHub</a>
+  </aside>
+
+  <main>
+    <header class="hero" id="overview" tabindex="-1">
+      <div>
+        <h1>Dự báo tốc độ gió</h1>
+        <p>Tốc độ gió trung bình ngày · Dự báo trước một ngày</p>
+      </div>
+      <div class="test-period">
+        <span>Tập kiểm tra lịch sử</span>
+        <strong id="test-period">Đang tải…</strong>
+        <span id="test-count"></span>
+      </div>
+    </header>
+
+    <p class="notice" id="load-status" role="status">Đang tải kết quả từ notebook…</p>
+
+    <div class="dashboard-content" id="dashboard-content" hidden>
+      <section class="overview" aria-label="Chỉ số trên tập kiểm tra">
+        <dl class="metrics">
+          <div class="metric">
+            <dt>Sai số tuyệt đối trung bình</dt>
+            <dd><strong id="mae"></strong> <span>kt</span></dd>
+            <small id="baseline-mae"></small>
+          </div>
+          <div class="metric">
+            <dt>Căn sai số bình phương trung bình</dt>
+            <dd><strong id="rmse"></strong> <span>kt</span></dd>
+            <small>RMSE nhấn mạnh các lần dự báo lệch nhiều</small>
+          </div>
+          <div class="metric metric-accent">
+            <dt id="skill-label">Mức giảm MAE</dt>
+            <dd><strong id="skill"></strong> <span id="skill-unit">%</span></dd>
+            <small>So với dự báo bằng gió hôm trước</small>
+          </div>
+        </dl>
+        <p class="model-line"><span>Mô hình được chọn</span> <strong id="model"></strong></p>
+      </section>
+
+      <section class="panel" id="timeline" aria-labelledby="timeline-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="timeline-title">Dự báo theo ngày</h2>
+            <p>Chọn một điểm trên biểu đồ để xem dự báo của ngày đó.</p>
+          </div>
+          <div class="presets" aria-label="Khoảng ngày có sẵn">
+            <button type="button" data-range="first" aria-pressed="true">60 ngày đầu</button>
+            <button type="button" data-range="last" aria-pressed="false">60 ngày cuối</button>
+            <button type="button" data-range="all" aria-pressed="false">Toàn kỳ</button>
+          </div>
+        </div>
+        <form id="range-form" class="range-form">
+          <label>Từ ngày <input type="date" id="range-start" required></label>
+          <label>Đến ngày <input type="date" id="range-end" required></label>
+          <button type="submit" class="primary">Áp dụng</button>
+          <output id="range-status"></output>
+        </form>
+        <ul class="legend" aria-label="Chú giải biểu đồ">
+          <li><i class="key observed" aria-hidden="true"></i> Quan trắc</li>
+          <li><i class="key predicted" aria-hidden="true"></i> Mô hình</li>
+          <li><i class="key reference" aria-hidden="true"></i> Gió hôm trước</li>
+        </ul>
+        <div class="chart">
+          <canvas id="wind-chart" tabindex="0" role="img" aria-label="Biểu đồ tốc độ gió tính bằng knot" aria-describedby="chart-help"></canvas>
+          <div id="chart-tooltip" class="tooltip" aria-hidden="true" hidden></div>
+        </div>
+        <p class="caption chart-caption"><span id="chart-help">Dùng phím mũi tên để di chuyển theo ngày và Enter để chọn.</span> <a href="#demo" id="selected-day-link">Xem ngày đã chọn</a></p>
+      </section>
+
+      <section class="panel" id="strong-wind" aria-labelledby="strong-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="strong-title">Mô hình dự báo ra sao khi gió mạnh?</h2>
+            <p id="strong-threshold"></p>
+          </div>
+          <label class="group-select">Nhóm ngày <select id="strong-group"></select></label>
+        </div>
+        <div class="table-wrap" tabindex="0" aria-label="Bảng sai số ngày gió mạnh">
+          <table>
+            <thead><tr><th scope="col">Phương án</th><th scope="col">Số ngày</th><th scope="col">MAE (kt)</th><th scope="col">Sai số có dấu (kt)</th></tr></thead>
+            <tbody id="strong-rows"></tbody>
+          </table>
+        </div>
+        <p class="callout" id="strong-insight" aria-live="polite"></p>
+      </section>
+
+      <section class="panel" id="experiment" aria-labelledby="experiment-title">
+        <details open>
+          <summary>
+            <h2 id="experiment-title">So sánh qua kiểm định theo thời gian</h2>
+          </summary>
+          <p class="section-description" id="validation-insight"></p>
+          <div class="table-wrap" tabindex="0" aria-label="Bảng MAE theo lượt kiểm định">
+            <table class="validation-table">
+              <thead id="validation-header"></thead>
+              <tbody id="validation-rows"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel" id="demo" aria-labelledby="demo-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="demo-title">Tra cứu một ngày lịch sử</h2>
+            <p id="demo-date-text">Chọn ngày trong tập kiểm tra hoặc chọn một điểm trên biểu đồ.</p>
+          </div>
+          <label>Ngày dự báo <input type="date" id="demo-date" required></label>
+        </div>
+        <dl class="demo-values" id="demo-values" aria-live="polite"></dl>
+        <p class="caption" id="demo-note"></p>
+      </section>
+    </div>
+    <footer>Quan trắc lịch sử từ Wind Speed Prediction Dataset. Đơn vị tốc độ gió là knot (kt).</footer>
+  </main>
+</body>
+</html>
