@@ -7,9 +7,10 @@
 | Tệp | Công dụng |
 |---|---|
 | `Du_bao_toc_do_gio_trung_binh.ipynb` | Notebook gồm các ô văn bản, mã Python, bảng kết quả và biểu đồ. |
-| `wind_dataset(1).csv` hoặc `wind_dataset.csv` | Dữ liệu đầu vào. Mỗi dòng biểu diễn một ngày. |
+| `wind_dataset.csv` | Dữ liệu đầu vào. Mỗi dòng biểu diễn một ngày. Notebook cũng đọc tên cũ `wind_dataset(1).csv` nếu thiếu tệp này. |
+| `requirements.txt` | Phiên bản các thư viện để chạy notebook. |
 
-**VS Code:** Mở thư mục chứa hai tệp, chọn kernel Python có `ipykernel`, `numpy`, `pandas`, `matplotlib`, `seaborn`, `scikit-learn`, rồi chọn **Run All**. Kernel là tiến trình Python giữ các biến và thực thi từng ô code.
+**VS Code:** Mở thư mục dự án và chạy `python -m pip install -r requirements.txt` trong môi trường Python của bạn. Chọn môi trường đó làm kernel rồi chọn **Run All**. Notebook được kiểm tra trên Python 3.12.
 
 **Colab:** Mở notebook, tải CSV lên mục **Files** và chọn **Runtime → Run all**. Khi đã chạy xong, có thể đổi `demo_date` trong ô cuối và chạy riêng ô này.
 
@@ -41,14 +42,14 @@
 | 2. Dataset Overview | CSV có những cột nào? Năm dòng đầu, kiểu dữ liệu và số ô có giá trị cho biết gì? |
 | 3. Data Integration | Làm sao đưa các phép đo trong CSV về cùng chỉ mục ngày? |
 | 4. Data Cleaning | Có ngày khuyết, ngày trùng, dòng trùng hoặc ô thiếu không? Đợt thiếu nhiệt độ dài nhất khi nào? |
-| 5. Exploratory Data Analysis (EDA) | Gió phân bố như thế nào và các phép đo cùng ngày liên hệ tuyến tính ra sao trong giai đoạn huấn luyện? |
+| 5. Exploratory Data Analysis (EDA) | Gió phân bố thế nào, các phép đo cùng ngày liên hệ ra sao và gió hôm trước gần với gió ngày cần dự báo đến mức nào? |
 | 6. Feature Engineering | Tạo đầu vào nào từ những ngày đã quan sát? |
-| 7. Experiment | Chia dữ liệu, kiểm định theo thời gian và chọn mô hình như thế nào? |
-| 8. Results | Dự báo lệch bao nhiêu knot? Có tốt hơn mốc cơ sở trên cùng tập kiểm tra không? |
+| 7. Experiment | Các bộ đặc trưng đạt MAE bao nhiêu qua từng lượt kiểm định và mô hình nào được chọn? |
+| 8. Results | Dự báo lệch bao nhiêu knot trên toàn tập test và vào từng nhóm ngày gió mạnh? |
 
 **Đọc hình về dữ liệu thiếu.** CSV có 6.574 ngày liên tục từ 01/01/1961 đến 31/12/1978. Vùng tô từ 01/07 đến 31/12/1965 gồm **184 ngày** mà cả `T.MAX` và `T.MIN` đều thiếu. Đường nhiệt độ ngắt quãng, còn đường gió vẫn liên tục. Notebook giữ các ngày này khi tạo đặc trưng gió.
 
-**Đọc thống kê và biểu đồ.** Trong `describe()`, `count` là số ô hợp lệ, `mean` là trung bình, `std` là độ lệch chuẩn mẫu. Các mốc 25%, 50% và 75% là các phân vị, trong đó 50% là trung vị. Histogram đếm số ngày theo từng khoảng tốc độ gió. Trong heatmap, hệ số Pearson *r* chạy từ −1 đến +1. Dấu cho biết chiều liên hệ, còn |r| càng gần 1 thì liên hệ tuyến tính càng mạnh. Heatmap tính trên các cặp số đo **cùng ngày**.
+**Đọc thống kê và biểu đồ.** Trong `describe()`, `count` là số ô hợp lệ, `mean` là trung bình, `std` là độ lệch chuẩn mẫu. Các mốc 25%, 50% và 75% là các phân vị, trong đó 50% là trung vị. Histogram đếm số ngày theo từng khoảng tốc độ gió. Trong heatmap, hệ số Pearson *r* chạy từ −1 đến +1. Dấu cho biết chiều liên hệ, còn |r| càng gần 1 thì liên hệ tuyến tính càng mạnh. Heatmap tính trên các cặp số đo **cùng ngày**. Biểu đồ gió hai ngày liên tiếp dùng đường chéo để chỉ nơi dự báo giữ nguyên gió hôm trước khớp với quan trắc.
 
 ## 4. Ký hiệu thời gian và đặc trưng
 
@@ -58,9 +59,11 @@ Mỗi dòng của bảng `samples` mang ngày **d cần dự báo**. Gọi **y(d
 |---|---|
 | `wind_lag_1`, `wind_lag_2`, `wind_lag_3`, `wind_lag_7` | Gió đã đo cách ngày d lần lượt 1, 2, 3 và 7 ngày. `shift(k)` đưa giá trị từ k dòng trước vào dòng hiện tại. Trục ngày đã được kiểm tra liên tục. |
 | `wind_mean_7` | Trung bình gió từ d−7 đến d−1. Code dịch một ngày trước rồi mới tính `rolling(7).mean()`. |
+| `wind_change_1` | Gió ngày d−1 trừ gió ngày d−2, thử để đo ích lợi của xu hướng gần nhất. |
+| `wind_std_7` | Độ lệch chuẩn mẫu của gió từ d−7 đến d−1, thử để đo ích lợi của độ biến động gần đây. |
 | `month_sin`, `month_cos` | Hai tọa độ biểu diễn chu kỳ 12 tháng, giúp tháng 12 và tháng 1 nằm gần nhau. |
 | `RAIN_lag_1`, `T.MAX_lag_1`, `T.MIN_lag_1`, `T.MIN.G_lag_1` | Lượng mưa và nhiệt độ của ngày d−1. |
-| `base` / `extended` | Bộ đầu vào cơ bản gồm lịch sử gió và tháng. Bộ mở rộng bổ sung bốn đặc trưng thời tiết kể trên. |
+| `base` / `extended` | Bộ đầu vào cơ bản gồm lịch sử gió và tháng. Bộ mở rộng bổ sung bốn đặc trưng thời tiết kể trên. Hai cấu hình thử nghiệm lần lượt thêm `wind_change_1` hoặc `wind_std_7` vào bộ mở rộng. |
 
 **Ví dụ demo.** Nếu `demo_date = "1978-12-20"`, thì `wind_lag_1` lấy gió ngày 19/12, `wind_mean_7` lấy trung bình từ 13/12 đến hết 19/12, còn `target` lấy gió ngày 20/12 để chấm điểm. Dùng gió hoặc nhiệt độ thực đo của ngày 20/12 làm đầu vào sẽ gây **rò rỉ dữ liệu** (*data leakage*) vì thông tin đó chưa có lúc phát hành dự báo.
 
@@ -69,8 +72,8 @@ Mỗi dòng của bảng `samples` mang ngày **d cần dự báo**. Gọi **y(d
 | Thuật ngữ hoặc tên trong code | Vai trò |
 |---|---|
 | Train / test | Chia theo ngày cần dự báo. Khoảng 80% ngày đầu dùng để huấn luyện và chọn cấu hình, khoảng 20% cuối dành cho đánh giá. Bảy ngày đầu chuỗi chỉ cung cấp lịch sử vì chưa đủ đầu vào cho một mẫu dự báo. |
-| Validation / fold | Một lượt kiểm định dùng giai đoạn trước để học và giai đoạn sau để chấm điểm. `TimeSeriesSplit(n_splits=3)` thực hiện ba lượt bên trong tập train, mở rộng dần cửa sổ học. |
-| Baseline | Mốc so sánh “gió ngày mai bằng gió hôm nay”, tức ŷ(d) = y(d−1). |
+| Validation / fold | Một lượt kiểm định dùng giai đoạn trước để học và giai đoạn sau để chấm điểm. `TimeSeriesSplit(n_splits=3)` thực hiện ba lượt bên trong tập train, mở rộng dần cửa sổ học. Notebook ghi khoảng ngày và MAE của từng lượt, rồi tính trung bình. |
+| Baseline | Mốc so sánh “gió ngày mai bằng gió hôm nay”, tức ŷ(d) = y(d−1). Bảng kiểm định cũng có Ridge chỉ dùng gió ngày trước và tháng làm mốc học máy đơn giản. |
 | Pipeline | Chuỗi bước xử lý từ đầu vào đến mô hình. Mỗi lượt kiểm định tự học tham số tiền xử lý trên phần huấn luyện của lượt đó. |
 | SimpleImputer | Điền ô thiếu bằng trung vị của từng đặc trưng. `add_indicator=True` thêm cờ 0/1 cho đặc trưng có thiếu khi fit. Những giá trị điền chỉ phục vụ mô hình. |
 | StandardScaler | Chuẩn hóa đầu vào cho Ridge bằng trung bình và độ lệch chuẩn học từ phần huấn luyện. |
@@ -79,7 +82,7 @@ Mỗi dòng của bảng `samples` mang ngày **d cần dự báo**. Gọi **y(d
 | Hyperparameter / seed | Siêu tham số là cấu hình đặt trước khi học, như số cây hay mức phạt. `SEED=42` cố định nguồn ngẫu nhiên của Random Forest để dễ tái lập. |
 | fit / predict | `fit` học từ các mẫu đã biết nhãn. `predict` áp dụng mô hình đã học cho đầu vào mới. |
 | neg_mean_absolute_error | scikit-learn trả về MAE mang dấu âm theo quy ước điểm lớn hơn tốt hơn. Notebook đổi dấu để đọc MAE theo đơn vị knot. |
-| winner | Cấu hình có MAE trung bình thấp nhất qua ba lượt kiểm định. Tên này được xác định trước khi chấm trên test. |
+| winner | Cấu hình học máy có MAE trung bình thấp nhất qua ba lượt kiểm định. Tên này được xác định trước khi chấm trên test. |
 
 ## 6. Đọc sai số và kết quả demo
 
@@ -93,6 +96,10 @@ Mỗi dòng của bảng `samples` mang ngày **d cần dự báo**. Gọi **y(d
 
 **Σ** là tổng qua các ngày đánh giá, **abs** là trị tuyệt đối. Cả MAE và RMSE đều càng nhỏ càng tốt khi so trên cùng các ngày.
 
-Trong lần chạy kèm notebook, **Random Forest dùng gió, tháng và thời tiết** được chọn qua kiểm định. Trên test, cấu hình này đạt MAE **3,014 kt**, giảm **9,73%** so với mốc cơ sở **3,338 kt**. **Ridge dùng cùng bộ đặc trưng** đạt MAE test **3,000 kt**. Hai kết quả trả lời hai câu hỏi riêng: cấu hình nào được chọn bằng dữ liệu huấn luyện, và từng cấu hình đạt sai số bao nhiêu trên giai đoạn giữ lại.
+Bảng ngày gió mạnh lấy ngưỡng phân vị 90% của `target` trong tập train. Với các ngày test đạt ngưỡng, notebook tính số ngày, MAE và sai số trung bình có dấu cho hai tình huống. Gió vừa lên mức mạnh nếu hôm trước dưới ngưỡng, và mạnh hai ngày liên tiếp nếu cả hai ngày đạt ngưỡng. Sai số âm cho thấy trung bình mô hình dự báo thấp. Nhãn nhóm sử dụng quan trắc của ngày cần dự báo để phân tích sau khi chấm điểm.
+
+Trong lần chạy đi kèm notebook, Random Forest dùng bộ mở rộng và `wind_change_1` được chọn. MAE kiểm định trung bình giảm từ **3,1141** xuống **3,1098 kt** khi thêm mức tăng gió. Thêm `wind_std_7` cho MAE **3,1142 kt** với Random Forest. Trên 1.315 ngày test, mô hình được chọn đạt MAE **3,014 kt**, giảm **9,73%** so với mốc gió ngày trước (**3,338 kt**). Trong 131 ngày gió mạnh (từ **16,66 kt**), MAE của mô hình là **6,04 kt**, cao hơn mốc **5,19 kt**. Chênh lệch MAE lớn nhất giữa hai phương án nằm ở 50 ngày gió mạnh liên tiếp (**4,91** so với **3,27 kt**).
+
+Kết quả của bản này là phân tích tiếp nối trên giai đoạn test đã được báo cáo trước đó. Nguồn Kaggle mô tả số đo ngày của một trạm trong giai đoạn 1961–1978, song chưa nêu tên trạm hoặc giờ công bố các số đo ngày. Khi dùng cho dự báo thực tế, cần kiểm tra đầu vào có sẵn đúng giờ phát hành dự báo và đánh giá trên dữ liệu phù hợp.
 
 Ô demo cuối hiển thị gió ngày trước, dự báo của cấu hình đã chọn, gió thực tế và độ lệch tuyệt đối của một ngày. Đọc bảng MAE/RMSE để nhận xét trên toàn bộ tập test.
